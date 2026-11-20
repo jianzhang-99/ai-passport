@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>志恒 AI 伙伴 · 三个视觉方向</title>
+<style>
+  @font-face { font-family: "ZhPixel"; src: url("../../assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf"); }
+  body { margin: 0; background: #1a1d24; color: #c9ced8; font: 14px -apple-system, "PingFang SC", sans-serif; }
+  .dir { padding: 28px 32px 8px; }
+  .dir h2 { margin: 0 0 6px; font-size: 20px; color: #fff; }
+  .dir p { margin: 0 0 18px; color: #8f97a6; max-width: 900px; line-height: 1.6; }
+  .row { display: flex; gap: 32px; }
+  .frame { width: 480px; height: 640px; }
+  .scr { position: relative; width: 240px; height: 320px; overflow: hidden; border-radius: 30px; transform: scale(2); transform-origin: 0 0; }
+  .scr * { position: absolute; margin: 0; white-space: nowrap; line-height: 1; box-sizing: border-box; }
+  .scr span, .scr b, .scr br { position: static; }
+  canvas { image-rendering: pixelated; }
+  figcaption { margin-top: 8px; font-size: 12px; color: #8f97a6; }
+
+  /* ---------- A 小恒的房间 ---------- */
+  .A { font-family: "ZhPixel"; -webkit-font-smoothing: none; color: #fff; }
+  .A .sky { inset: 0; background: linear-gradient(#4aa8ff 0, #7cc6ff 45%, #c9ecff 70%); }
+  .A.night .sky { background: linear-gradient(#0a1440 0, #1d2f78 55%, #4a4f9e 75%); }
+  .A .ground { left: 0; right: 0; top: 236px; bottom: 0; background: #2b55b4; }
+  .A .ground::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #1ea8fa; }
+  .A .ground::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: #26468c; }
+  .A .cloud { background: #fff; height: 6px; }
+  .A .cloud::before, .A .cloud::after { content: ""; position: absolute; background: #fff; }
+  .A .cloud::before { left: 6px; top: -6px; width: 60%; height: 6px; }
+  .A .star { width: 2px; height: 2px; background: #fff; }
+  .A .bubble { background: #fff; color: #081224; font-size: 12px; padding: 7px 8px; box-shadow: 0 2px 0 #26468c, 2px 0 0 #26468c, -2px 0 0 #26468c, 0 -2px 0 #26468c; }
+  .A .tail { width: 6px; height: 6px; background: #fff; box-shadow: 2px 0 0 #26468c, 0 2px 0 #26468c; }
+  .A .t12 { font-size: 12px; } .A .t24 { font-size: 24px; } .A .t36 { font-size: 36px; } .A .t48 { font-size: 48px; }
+  .A .shadow { text-shadow: 2px 2px 0 #26468c; }
+  .A .key { right: 0; width: 30px; height: 20px; background: #081224; color: #a8ebff; font-size: 12px; text-align: center; line-height: 20px; }
+  .A .key::before { content: ""; position: absolute; left: -4px; top: 4px; width: 4px; height: 12px; background: #081224; }
+  .A .win { width: 3px; height: 3px; background: #ffd66b; }
+
+  /* ---------- B 探头 ---------- */
+  .B { font-family: "PingFang SC", sans-serif; background: #eaf2fb; color: #0b1f44; }
+  .B .num { font-weight: 800; letter-spacing: -3px; font-feature-settings: "tnum"; }
+  .B .soft { color: #6b7d99; }
+  .B .blue { color: #1677e6; }
+  .B .key { right: 0; width: 5px; height: 26px; background: #b9cbe2; border-radius: 3px 0 0 3px; }
+  .B .key.on { background: #1677e6; width: 7px; }
+  .B .klabel { right: 12px; font-size: 11px; color: #6b7d99; text-align: right; }
+  .B .bar { background: #b9d3f2; border-radius: 4px 4px 0 0; }
+  .B .bar.today { background: #1677e6; }
+  .B .peek { width: 150px; }
+
+  /* ---------- C 护照页 ---------- */
+  .C { background: #dfeaf5; color: #1b2c55; font-family: "Songti SC", serif; }
+  .C .guil { inset: 0; opacity: .55; }
+  .C .px { font-family: "ZhPixel"; -webkit-font-smoothing: none; }
+  .C .label { font-family: "PingFang SC"; font-size: 9px; color: #5c6e93; letter-spacing: .5px; }
+  .C .rule { height: 1px; background: #9fb3d1; }
+  .C .mrz { left: 0; right: 0; bottom: 0; height: 40px; background: #cddcee; }
+  .C .stamp { border: 2px solid #c8323c; color: #c8323c; border-radius: 50%; text-align: center; font-family: "PingFang SC"; font-weight: 700; }
+  .C .key { right: 0; width: 14px; height: 14px; border: 1.5px solid #1b2c55; border-right: 0; border-radius: 7px 0 0 7px; background: #dfeaf5; }
+  .C .key.on { background: #c8323c; border-color: #c8323c; }
+  .C .klabel { right: 18px; font-family: "PingFang SC"; font-size: 9px; color: #5c6e93; }
+</style>
+</head>
+<body>
+
+<section class="dir">
+  <h2>A · 小恒的房间</h2>
+  <p>屏幕是一个像素小场景：天空跟着真实时间从白天变到夜里，小恒站在地上。数字写在地面上，用量页的 7 天请求画成一排像素楼，今天那栋亮灯。按键提示是挂在右边缘的小黑牌。全部用像素字体，送礼时最有玩具感。</p>
+  <div class="row" id="rowA"></div>
+</section>
+
+<section class="dir">
+  <h2>B · 探头</h2>
+  <p>浅色屏幕，在透明黑壳里最显眼。余额用极粗的大数字撑满画面，其他信息都退到次要位置。小恒用 API 站品牌的"探头入画"方式，从屏幕下边缘探出半个头，用的就是站上那张高清吉祥物。按键提示只是右边缘三道短蓝条，按下时变长变亮。最像一件现代电子产品。</p>
+  <div class="row" id="rowB"></div>
+</section>
+
+<section class="dir">
+  <h2>C · 护照页</h2>
+  <p>设备本身叫 AI Passport，每一页做成护照内页：浅蓝防伪底纹、宋体标题、字段名用小号字。底部一行机读码印着设备编号。当天的用量盖一个红色入境章，绑定成功时也是盖章。最有故事，也最贴合"伴手礼"。</p>
+  <div class="row" id="rowC"></div>
+</section>
+
+<script src="mascot.js"></script>
+<script>
+const e = (cls, x, y, html, st = "") => `<div class="${cls}" style="left:${x}px;top:${y}px;${st}">${html ?? ""}</div>`;
+const m = (state, scale, x, y, frame = 0) => `<canvas data-state="${state}" data-scale="${scale}" data-frame="${frame}" style="left:${x}px;top:${y}px"></canvas>`;
+function fig(row, cls, html, cap) {
+  document.getElementById(row).insertAdjacentHTML("beforeend",
+    `<figure style="margin:0"><div class="frame"><div class="scr ${cls}">${html}</div></div><figcaption>${cap}</figcaption></figure>`);
+}
+
+/* ---------- A ---------- */
+const aKeys = (t, o, b) =>
+  (t ? e("key", 0, 34, t, "left:auto") : "") + (o ? e("key", 0, 152, o, "left:auto") : "") + (b ? e("key", 0, 272, b, "left:auto") : "");
+const clouds = e("cloud", 26, 66, "", "width:40px") + e("cloud", 150, 96, "", "width:30px") + e("cloud", 70, 128, "", "width:24px");
+const stars = [[30, 50], [80, 34], [130, 70], [170, 44], [60, 110], [190, 120], [110, 26]].map(([x, y]) => e("star", x, y)).join("");
+
+fig("rowA", "A",
+  e("sky", 0, 0) + clouds +
+  e("t12 shadow", 22, 12, "14:32") + e("t12 shadow", 150, 12, "82%", "width:50px;text-align:right") +
+  e("bubble", 20, 42, "今天调用了 128 次") + e("tail", 64, 66) +
+  e("ground", 0, 236) +
+  m("IDLE", 4, 48, 128) +
+  e("t12", 20, 252, "余额", "color:#a8ebff") +
+  e("t36 shadow", 20, 270, "$12.50") +
+  aKeys("设备", "刷新", "用量"),
+  "主页 · 白天");
+
+let town = "";
+[["四", 40], ["五", 92], ["六", 18], ["日", 6], ["一", 140], ["二", 88], ["三", 128]].forEach(([d, v], i) => {
+  const h = Math.max(10, Math.round(v / 140 * 120));
+  const x = 14 + i * 27, today = i === 6;
+  town += e("", x, 236 - h, "", `width:22px;height:${h}px;background:${today ? "#1ea8fa" : "#26468c"}`);
+  for (let wy = 236 - h + 6; wy < 230; wy += 8) for (let wx = 4; wx < 18; wx += 7)
+    if (today || (wx + wy + i) % 3 === 0) town += e("win", x + wx, wy, "", today ? "background:#fff7c2" : "");
+  town += e("t12", x + 5, 244, d, `color:${today ? "#fff" : "#7f93b0"}`);
+});
+fig("rowA", "A night",
+  e("sky", 0, 0) + stars +
+  e("t12 shadow", 22, 12, "21:08") + e("t12 shadow", 150, 12, "82%", "width:50px;text-align:right") +
+  e("t24 shadow", 20, 40, "今日用量") +
+  e("t12", 20, 76, "请求", "color:#a8ebff") + e("t24 shadow", 60, 70, "128") +
+  e("t12", 120, 76, "扣费", "color:#a8ebff") + e("t24 shadow", 150, 70, "$0.42") +
+  town + e("ground", 0, 0, "", "top:236px;background:#14234f") +
+  e("t12", 20, 268, "近 7 天请求，今天亮灯", "color:#7f93b0") +
+  aKeys("主页", "刷新", "设备"),
+  "用量 · 夜里（7 天请求画成像素楼）");
+
+fig("rowA", "A",
+  e("sky", 0, 0) + e("cloud", 30, 112, "", "width:30px") +
+  e("t24 shadow", 20, 22, "绑定账号") +
+  e("t12 shadow", 20, 54, "打开 huaruns.com/passport") +
+  e("t12 shadow", 20, 70, "登录后填下面两项") +
+  e("ground", 0, 236) +
+  m("HAPPY", 3, 18, 152) +
+  e("", 112, 118, "", "width:4px;height:118px;background:#7a4a1f") +
+  e("bubble", 84, 96, `<div style="position:static;font-size:12px;color:#7f93b0">编号</div><div style="position:static;font-size:24px;margin:4px 0 8px">ZH-0042</div><div style="position:static;font-size:12px;color:#7f93b0">绑定码</div><div style="position:static;font-size:24px;margin-top:4px;color:#1677e6">482 913</div>`, "width:120px;white-space:normal") +
+  e("", 20, 262, "", "width:184px;height:6px;background:#26468c") + e("", 20, 262, "", "width:150px;height:6px;background:#a8ebff") +
+  e("t12", 20, 278, "8:12 后换新码", "color:#a8ebff"),
+  "绑定 · 小恒举着牌子");
+
+/* ---------- B ---------- */
+const bKeys = (labels, on = -1) => [34, 152, 272].map((y, i) =>
+  labels[i] ? e(`key ${on === i ? "on" : ""}`, 0, y - 4, "", "left:auto") + e("klabel", 0, y + 3, labels[i], `left:auto;${on === i ? "color:#1677e6" : ""}`) : "").join("");
+const peek = (x, y, w = 150) => `<img class="peek" src="mascot-smooth.png" style="left:${x}px;top:${y}px;width:${w}px">`;
+
+fig("rowB", "B",
+  e("soft", 26, 16, "14:32", "font-size:12px;font-weight:600") + e("soft", 150, 16, "82%", "font-size:12px;font-weight:600;width:44px;text-align:right") +
+  e("soft", 26, 58, "余额", "font-size:13px") +
+  e("num", 22, 76, `<span style="font-size:28px;vertical-align:top;line-height:1.4">$</span>12.50`, "font-size:68px") +
+  e("", 26, 158, "今天 <b>128</b> 次请求", "font-size:15px") +
+  e("soft", 26, 182, "14:30 更新", "font-size:12px") +
+  peek(36, 208) +
+  bKeys(["设备", "刷新", "用量"]),
+  "主页");
+
+let bBars = "";
+[40, 92, 18, 6, 140, 88, 128].forEach((v, i) => {
+  const h = Math.max(4, Math.round(v / 140 * 80));
+  bBars += e(`bar ${i === 6 ? "today" : ""}`, 26 + i * 24, 262 - h, "", `width:16px;height:${h}px`);
+  bBars += e("soft", 30 + i * 24, 270, "四五六日一二三"[i], `font-size:10px;${i === 6 ? "color:#1677e6;font-weight:700" : ""}`);
+});
+fig("rowB", "B",
+  e("soft", 26, 16, "14:32", "font-size:12px;font-weight:600") +
+  e("soft", 26, 52, "今天的请求", "font-size:13px") +
+  e("num", 22, 68, "128", "font-size:68px") +
+  e("", 26, 146, `<div style="position:static;font-size:11px;color:#6b7d99">Token</div><div style="position:static;font-size:20px;font-weight:700;margin-top:4px">1.2 万</div>`) +
+  e("", 110, 146, `<div style="position:static;font-size:11px;color:#6b7d99">扣费</div><div style="position:static;font-size:20px;font-weight:700;margin-top:4px">$0.42</div>`) +
+  e("soft", 26, 160 + 36, "近 7 天", "font-size:11px") +
+  bBars +
+  bKeys(["主页", "刷新", "设备"], 1),
+  "用量（按下刷新键时的样子）");
+
+fig("rowB", "B",
+  e("soft", 26, 22, "绑定账号", "font-size:13px;font-weight:600") +
+  e("", 26, 46, "打开 huaruns.com/passport<br>登录后填这两项", "font-size:13px;line-height:1.5;white-space:normal;width:180px") +
+  e("soft", 26, 102, "设备编号", "font-size:11px") +
+  e("", 26, 118, "ZH-0042", "font-size:26px;font-weight:700") +
+  e("soft", 26, 158, "绑定码", "font-size:11px") +
+  e("num blue", 22, 172, "482 913", "font-size:46px;letter-spacing:-1px") +
+  e("soft", 26, 226, "8:12 后换新码", "font-size:11px") +
+  peek(118, 246, 120),
+  "绑定");
+
+/* ---------- C ---------- */
+function guilloche() {
+  let p = "";
+  for (let k = 0; k < 14; k++) {
+    let d = "M0 " + (k * 24);
+    for (let x = 0; x <= 240; x += 6) d += ` L${x} ${(k * 24 + Math.sin(x / 18 + k) * 8 + Math.sin(x / 7) * 2).toFixed(1)}`;
+    p += `<path d="${d}" fill="none" stroke="#b7cbe4" stroke-width="0.6"/>`;
+  }
+  return `<svg class="guil" width="240" height="320" style="left:0;top:0">${p}</svg>`;
+}
+const cKeys = (labels, on = -1) => [34, 152, 272].map((y, i) =>
+  labels[i] ? e(`key ${on === i ? "on" : ""}`, 0, y, "", "left:auto") + e("klabel", 0, y + 3, labels[i], "left:auto") : "").join("");
+const mrz = (l1, l2) => e("mrz", 0, 0, "", "top:280px") +
+  e("px", 18, 286, l1, "font-size:12px;letter-spacing:1.2px;color:#1b2c55") + e("px", 18, 302, l2, "font-size:12px;letter-spacing:1.2px;color:#1b2c55");
+const field = (x, y, k, v, vs = "") => e("label", x, y, k) + e("", x, y + 12, v, vs);
+
+fig("rowC", "C",
+  guilloche() +
+  e("label", 22, 16, "ZHSPACE AI PASSPORT") + e("label", 150, 16, "82%", "width:44px;text-align:right") +
+  e("rule", 22, 30, "", "width:172px") +
+  m("IDLE", 2, 22, 42) +
+  field(96, 46, "持有人", "小恒的主人", "font-size:15px") +
+  field(96, 78, "签发", "2026.11.20", "font-size:13px") +
+  e("label", 22, 120, "余额") +
+  e("px", 20, 134, "$12.50", "font-size:36px;color:#1b2c55") +
+  e("stamp", 120, 182, `<div style="position:static;font-size:9px;margin-top:12px">11 · 20</div><div style="position:static;font-size:20px;margin-top:3px">128 次</div><div style="position:static;font-size:8px;margin-top:3px">今日入境</div>`, "width:78px;height:78px;transform:rotate(-12deg)") +
+  e("label", 22, 196, "更新于 14:30") +
+  mrz("P&lt;ZHS&lt;ZH0042&lt;&lt;&lt;&lt;&lt;&lt;&lt;", "12.50USD&lt;128&lt;&lt;1430&lt;&lt;") +
+  cKeys(["设备", "刷新", "用量"]),
+  "主页（今日用量是一枚印章）");
+
+let stamps = "";
+[["四", 40], ["五", 92], ["六", 18], ["日", 6], ["一", 140], ["二", 88], ["三", 128]].forEach(([d, v], i) => {
+  const col = i % 4, row = Math.floor(i / 4);
+  const x = 22 + col * 44, y = 96 + row * 66, today = i === 6;
+  const rot = [-8, 6, -4, 10, -10, 4, -14][i];
+  stamps += e("stamp", x, y, `<div style="position:static;font-size:8px;margin-top:9px">周${d}</div><div style="position:static;font-size:14px;margin-top:3px">${v}</div>`,
+    `width:40px;height:40px;transform:rotate(${rot}deg);${today ? "" : "border-color:#5c6e93;color:#5c6e93;opacity:.75"}${v < 10 ? ";opacity:.35" : ""}`);
+});
+fig("rowC", "C",
+  guilloche() +
+  e("label", 22, 16, "入境记录 · 近 7 天") + e("rule", 22, 30, "", "width:172px") +
+  e("", 22, 44, "今日用量", "font-size:20px;font-weight:700") +
+  e("label", 22, 72, "每枚印章是当天的请求次数，红色是今天") +
+  stamps +
+  field(22, 236, "TOKEN", "1.2 万", "font-size:14px") + field(110, 236, "扣费", "$0.42", "font-size:14px") +
+  mrz("V&lt;ZHS&lt;ZH0042&lt;&lt;7D&lt;&lt;&lt;&lt;&lt;&lt;", "512REQ&lt;&lt;1.2W&lt;&lt;0.42USD") +
+  cKeys(["主页", "刷新", "设备"]),
+  "用量（7 天是 7 枚印章）");
+
+fig("rowC", "C",
+  guilloche() +
+  e("label", 22, 16, "签发申请") + e("rule", 22, 30, "", "width:172px") +
+  e("", 22, 44, "绑定账号", "font-size:20px;font-weight:700") +
+  e("", 22, 74, "打开 huaruns.com/passport<br>登录后填写下面两项", "font-family:PingFang SC;font-size:11px;line-height:1.6;white-space:normal;width:172px;color:#3b4d75") +
+  field(22, 118, "设备编号", "ZH-0042", "font-family:ZhPixel;font-size:24px") +
+  e("rule", 22, 160, "", "width:172px") +
+  field(22, 170, "绑定码", "482 913", "font-family:ZhPixel;font-size:36px;color:#c8323c") +
+  e("rule", 22, 226, "", "width:172px") +
+  e("label", 22, 236, "8:12 后换新码") +
+  mrz("A&lt;ZHS&lt;ZH0042&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;", "482913&lt;&lt;&lt;0812&lt;&lt;&lt;&lt;&lt;"),
+  "绑定（像填一张签发申请）");
+
+document.querySelectorAll("canvas[data-state]").forEach((c) => {
+  const st = Mascot.STATES[c.dataset.state];
+  Mascot.toCanvas(c, Mascot.draw(st.frames[Number(c.dataset.frame)]), Number(c.dataset.scale));
+});
+</script>
+</body>
+</html>
