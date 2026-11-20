@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>志恒 AI 伙伴 V1 界面原型</title>
+<style>
+  @font-face { font-family: "ZhPixel"; src: url("../../assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf"); }
+  :root {
+    --bg: #081224; --surface: #152238; --line: #26385a;
+    --primary: #1ea8fa; --accent: #00d2ff; --deep: #2b55b4;
+    --ink: #ecfbff; --muted: #7f93b0;
+    --warn: #f5b544; --error: #f2667a; --ok: #34d399;
+    --zoom: 2;
+  }
+  body { margin: 0; background: #02060f; color: #c9d4e5; font: 14px -apple-system, "PingFang SC", sans-serif; }
+  header.page { padding: 20px 28px 4px; }
+  header.page h1 { font-size: 18px; margin: 0 0 4px; }
+  header.page p { margin: 0; color: #7f93b0; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 28px; padding: 20px 28px 40px; }
+  figure { margin: 0; }
+  figcaption { margin-top: 8px; font-size: 12px; color: #7f93b0; max-width: calc(240px * var(--zoom)); }
+  figcaption b { color: #c9d4e5; font-weight: 600; }
+  .frame { width: calc(240px * var(--zoom)); height: calc(320px * var(--zoom)); }
+  .screen {
+    position: relative; width: 240px; height: 320px; overflow: hidden;
+    background: var(--bg); border-radius: 30px; transform: scale(var(--zoom)); transform-origin: 0 0;
+    font-family: "ZhPixel", "PingFang SC", sans-serif; color: var(--ink);
+    -webkit-font-smoothing: none; font-smooth: never;
+  }
+  .screen * { position: absolute; margin: 0; white-space: nowrap; line-height: 1; }
+  .screen span { position: static; }
+  .t12 { font-size: 12px; }
+  .t24 { font-size: 24px; }
+  .t36 { font-size: 36px; }
+  .muted { color: var(--muted); }
+  .pri { color: var(--accent); }
+  .warn { color: var(--warn); }
+  .err { color: var(--error); }
+  .okc { color: var(--ok); }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+  .chip {
+    width: 28px; height: 18px; right: 4px; border-radius: 5px 0 0 5px;
+    background: var(--surface); border: 1px solid var(--line); border-right: 0;
+    font-size: 12px; text-align: center; line-height: 18px; color: var(--ink);
+  }
+  .chip.on { background: var(--primary); color: var(--bg); border-color: var(--primary); }
+  .chip.pulse { animation: pulse 1s steps(2) infinite; }
+  @keyframes pulse { 50% { background: var(--primary); color: var(--bg); } }
+  .dot { width: 4px; height: 4px; left: 8px; background: var(--line); }
+  .dot.on { background: var(--accent); height: 10px; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  .bubble { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 0; }
+  .banner { left: 0; right: 0; height: 18px; line-height: 18px; text-align: center; font-size: 12px; }
+  canvas { image-rendering: pixelated; }
+  .live { padding: 0 28px 40px; display: flex; gap: 28px; align-items: flex-start; }
+  .live .keys { display: flex; flex-direction: column; gap: 10px; margin-top: 40px; }
+  .live button { width: 84px; height: 40px; background: #152238; color: #ecfbff; border: 1px solid #26385a; border-radius: 8px; font-size: 13px; }
+  .live button:active { background: #1ea8fa; color: #081224; }
+  .note { color: #7f93b0; font-size: 12px; max-width: 360px; line-height: 1.7; margin-top: 40px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>志恒 AI 伙伴 V1 · 界面原型</h1>
+  <p>每个屏幕按设备真实尺寸 240×320 绘制、放大 2 倍显示；四角按设备 30 px 圆角裁切。右侧小标签对齐机身右边的三个实体键（上 / OK / 下）。</p>
+</header>
+
+<section class="live">
+  <figure><div class="frame"><div class="screen" id="live"></div></div>
+    <figcaption><b>可操作演示</b> · 键盘 ↑ / Enter / ↓，按住 Enter 3 秒重新配网</figcaption></figure>
+  <div class="keys">
+    <button data-k="up">上键</button>
+    <button data-k="ok">OK</button>
+    <button data-k="down">下键</button>
+  </div>
+  <div class="note" id="live-note"></div>
+</section>
+
+<section class="gallery" id="gallery"></section>
+
+<script src="mascot.js"></script>
+<script>
+const DEV = { id: "ZH-0042", ap: "ZhSpace-0042", ssid: "Home-5G", fw: "1.0.0" };
+
+function el(cls, x, y, text, extra) {
+  const style = `left:${x}px;top:${y}px;${extra || ""}`;
+  return `<div class="${cls}" style="${style}">${text ?? ""}</div>`;
+}
+function center(cls, y, text, extra) { return el(cls, 0, y, text, `width:208px;text-align:center;${extra || ""}`); }
+
+function statusBar(o = {}) {
+  const batt = o.batt ?? 82;
+  const low = batt <= 10;
+  const wifi = o.offline ? `<span class="warn">离线</span>` : `<span class="muted">Wi-Fi</span>`;
+  return el("t12", 30, 10, o.time ?? "14:32") +
+    el("t12", 120, 10, `${wifi}&nbsp;&nbsp;<span class="${low ? "err" : ""}">${batt}%</span>`, "width:88px;text-align:right");
+}
+function rail(top, ok, bottom, on = {}) {
+  let s = "";
+  const pos = [["up", 34, top], ["ok", 153, ok], ["down", 273, bottom]];
+  for (const [k, y, label] of pos) {
+    if (!label) continue;
+    s += el(`chip ${on[k] || ""}`, 208, y, label, "left:auto");
+  }
+  return s;
+}
+function dots(idx) {
+  return [0, 1, 2].map((i) => el(`dot ${i === idx ? "on" : ""}`, 8, 146 + i * 9 + (i > idx ? 6 : 0))).join("");
+}
+function mascot(state, scale, x, y, frame = 0) {
+  const id = "m" + Math.random().toString(36).slice(2);
+  return `<canvas id="${id}" data-state="${state}" data-scale="${scale}" data-frame="${frame}" style="left:${x}px;top:${y}px"></canvas>`;
+}
+function step(n, title) {
+  return el("t12 muted", 20, 36, `第 ${n} 步 / 共 2 步`) + el("t24", 20, 54, title);
+}
+
+const S = {};
+
+S.boot = () =>
+  mascot("IDLE", 4, 40, 64) +
+  center("t24 pri", 196, "ZhSpace") +
+  center("t12 muted", 228, "你的 AI 伙伴") +
+  center("t12 muted", 286, "v" + DEV.fw);
+
+S.wifiWait = () =>
+  step(1, "连上 Wi-Fi") +
+  el("t12", 20, 98, "用手机连接这个 Wi-Fi：") +
+  el("box", 20, 116, "", "width:180px;height:38px") +
+  el("t24 pri", 30, 123, DEV.ap.replace("ZhSpace-", "ZhSpace-")) +
+  el("t12", 20, 170, "连上后手机会弹出设置页。") +
+  el("t12 muted", 20, 200, "没弹出？用浏览器打开") +
+  el("t24", 20, 218, "192.168.4.1") +
+  mascot("IDLE", 2, 140, 262);
+
+S.wifiPhone = () =>
+  step(1, "选择 Wi-Fi") +
+  el("t12 okc", 20, 98, "✓ 手机已连上") +
+  el("t12", 20, 126, "在手机网页里选你家的 Wi-Fi，") +
+  el("t12", 20, 144, "填好密码，点「连接」。") +
+  el("t12 muted", 20, 186, "页面关掉了？") +
+  el("t12 muted", 20, 204, "浏览器打开 192.168.4.1") +
+  mascot("IDLE", 2, 140, 262);
+
+S.wifiConnecting = () =>
+  step(1, "正在连接") +
+  el("box", 20, 100, "", "width:180px;height:38px") +
+  el("t24", 30, 107, DEV.ssid) +
+  el("bar", 20, 156, "<i style='width:55%'></i>", "width:180px") +
+  el("t12 muted", 20, 172, "大约 10 秒，手机可以先放下") +
+  mascot("SYNC", 2, 140, 262);
+
+S.wifiFail = () =>
+  step(1, "没连上") +
+  el("t24 err", 20, 100, "密码不对") +
+  el("t12", 20, 140, "回到手机网页，重新填一次密码。") +
+  el("t12 muted", 20, 172, "手机掉线了就重新连") +
+  el("t12 pri", 20, 190, DEV.ap) +
+  mascot("OFFLINE", 2, 140, 262);
+
+S.bindCode = (o = {}) =>
+  (o.revoked ? el("banner warn", 0, 8, "已在网页解绑，重新绑定即可", "background:#2a2410;height:22px;line-height:26px") : "") +
+  step(2, "绑定账号") +
+  el("t12 muted", 20, 94, "电脑或手机打开") +
+  el("t12 pri", 20, 112, "huaruns.com/passport") +
+  el("t12 muted", 20, 130, "登录后填入下面两项") +
+  el("t12 muted", 20, 160, "设备编号") +
+  el("t24", 20, 178, DEV.id) +
+  el("t12 muted", 20, 214, "绑定码") +
+  el("t36 pri", 20, 232, "482 913") +
+  el("bar", 20, 280, "<i style='width:82%'></i>", "width:180px") +
+  el("t12 muted", 20, 290, "8:12 后自动换新码");
+
+S.bindConfirm = () =>
+  el("t12 muted", 20, 36, "第 2 步 / 共 2 步") +
+  el("t24", 20, 54, "确认绑定？") +
+  el("t12", 20, 100, "网页上刚提交了绑定码。") +
+  el("t12", 20, 118, "是你本人操作，按 OK 确认。") +
+  el("box", 20, 146, "", "width:180px;height:42px;border-color:#1ea8fa") +
+  el("t24 pri", 32, 155, "按 OK 绑定 →") +
+  el("t12 muted", 20, 214, "不是你？按上 / 下键忽略，") +
+  el("t12 muted", 20, 232, "绑定码会自动失效。") +
+  rail("忽略", "确认", "忽略", { ok: "pulse" });
+
+S.bindDone = () =>
+  mascot("HAPPY", 4, 40, 60) +
+  center("t24 okc", 196, "绑定成功") +
+  center("t12 muted", 230, "正在读取账户数据…");
+
+function home(o = {}) {
+  const st = o.offline ? "OFFLINE" : o.sync ? "SYNC" : o.happy ? "HAPPY" : "IDLE";
+  const bubble = o.bubble ?? "今天已经调用 128 次啦";
+  const balCls = o.low ? "warn" : "";
+  return statusBar(o) +
+    (o.offline ? el("banner warn", 0, 30, "离线 · 数据截至 14:30", "background:#2a2410") : "") +
+    mascot(st, 4, 40, 46) +
+    el("bubble", 20, 164, "", "width:180px;height:28px") +
+    center("t12", 172, bubble, "left:10px") +
+    el("t12 muted", 20, 210, "余额") +
+    el(`t36 ${balCls}`, 20, 228, o.balance ?? "$12.50") +
+    el("t12 muted", 20, 284, o.updated ?? "更新于 14:30") +
+    (o.toast ? el("box", 30, 120, "", "width:160px;height:28px;border-color:#1ea8fa") + el("t12", 30, 128, o.toast, "width:160px;text-align:center") : "") +
+    dots(0) + rail("设备", o.sync ? "···" : "刷新", "用量", o.on || {});
+}
+S.home = () => home();
+S.homeSync = () => home({ sync: true, bubble: "正在更新…", on: { ok: "on" } });
+S.homeDone = () => home({ happy: true, bubble: "✓ 已更新" });
+S.homeThrottle = () => home({ bubble: "刚更新过，10 秒后再试" });
+S.homeLow = () => home({ low: true, balance: "$0.80", bubble: "余额不多了，记得去充值" });
+S.homeOffline = () => home({ offline: true, bubble: "网断了，连上后我自动更新" });
+
+function usage(o = {}) {
+  const days = [["四", 40], ["五", 92], ["六", 18], ["日", 6], ["一", 140], ["二", 88], ["三", 128]];
+  const max = Math.max(...days.map((d) => d[1]));
+  let bars = "";
+  days.forEach(([d, v], i) => {
+    const h = Math.max(2, Math.round((v / max) * 52));
+    const x = 20 + i * 26;
+    const today = i === days.length - 1;
+    bars += el("", x, 268 - h, "", `width:18px;height:${h}px;background:${today ? "var(--accent)" : "var(--deep)"}`);
+    bars += el(`t12 ${today ? "pri" : "muted"}`, x + 3, 274, d);
+  });
+  const row = (y, k, v, u) => el("t12 muted", 20, y + 8, k) + el("t24", 70, y, v + (u ? `<span class="t12 muted"> ${u}</span>` : ""));
+  return statusBar() +
+    el("t24", 20, 36, "今日用量") +
+    row(76, "请求", "128", "次") +
+    row(108, "Token", "1.2 万", "") +
+    row(140, "扣费", "$0.42", "") +
+    el("", 20, 178, "", "width:180px;height:1px;background:var(--line)") +
+    el("t12 muted", 20, 190, "近 7 天请求") + el("t12 muted", 140, 190, "最高 140", "width:60px;text-align:right") +
+    bars +
+    el("t12 muted", 20, 296, "更新于 14:30") +
+    dots(1) + rail("主页", "刷新", "设备", o.on || {});
+}
+S.usage = () => usage();
+
+function device(o = {}) {
+  const row = (y, k, v, cls = "") => el("t12 muted", 20, y, k) + el(`t12 ${cls}`, 80, y, v);
+  return statusBar() +
+    el("t24", 20, 36, "设备") +
+    row(80, "编号", DEV.id) +
+    row(102, "账号", "已绑定", "okc") +
+    row(124, "Wi-Fi", DEV.ssid) +
+    row(146, "电量", "82%") +
+    row(168, "固件", DEV.fw) +
+    row(190, "更新于", "14:30") +
+    el("", 20, 222, "", "width:180px;height:1px;background:var(--line)") +
+    el("t12 muted", 20, 236, "要换 Wi-Fi？") +
+    el("t12", 20, 254, "长按 OK 3 秒 重新配网") +
+    (o.hold != null ? el("box", 16, 214, "", "width:188px;height:80px;border-color:#1ea8fa;background:#0e1a2e") +
+      el("t12", 28, 226, "继续按住，重新配网") +
+      el("bar", 28, 248, `<i style='width:${o.hold}%'></i>`, "width:164px;height:8px;border-radius:4px") +
+      el("t12 muted", 28, 270, "松手就取消") : "") +
+    dots(2) + rail("用量", o.hold != null ? "按住" : "长按", "主页", o.hold != null ? { ok: "on" } : {});
+}
+S.device = () => device();
+S.deviceHold = () => device({ hold: 60 });
+
+S.reconfig = () =>
+  statusBar() +
+  el("t24", 20, 54, "重新配网？") +
+  el("t12", 20, 100, "会断开现在的 Wi-Fi，") +
+  el("t12", 20, 118, "然后打开热点，用手机重新设置。") +
+  el("t12 muted", 20, 150, "账号绑定不受影响。") +
+  el("t12 muted", 20, 214, "OK 确认 · 上 / 下键取消") +
+  rail("取消", "确认", "取消");
+
+S.unregistered = () =>
+  mascot("OFFLINE", 3, 64, 46) +
+  el("t24", 20, 150, "设备还没登记") +
+  el("t12", 20, 190, "这台设备缺少出厂信息，") +
+  el("t12", 20, 208, "暂时不能使用。") +
+  el("t12 muted", 20, 240, "请联系志恒客服，并提供：") +
+  el("t12 pri", 20, 258, "4C11AE2F7F08");
+
+const GALLERY = [
+  ["boot", "开机", "≤ 2 秒，任意键跳过"],
+  ["wifiWait", "配网 · 等手机", "热点名用设备编号，和机身标签一致"],
+  ["wifiPhone", "配网 · 手机已连上", "设备看到手机连入后切换文案"],
+  ["wifiConnecting", "配网 · 连接中", "进度条按超时时间走，不假装完成"],
+  ["wifiFail", "配网 · 失败", "原因 + 下一步做什么"],
+  ["bindCode", "绑定 · 显示编号和码", "编号短、码分两组，方便照着输入"],
+  ["bindRevoked", "绑定 · 网页解绑后", "顶部说明为什么回到这里"],
+  ["bindConfirm", "绑定 · 设备确认", "OK 标签闪烁，对准实体键"],
+  ["bindDone", "绑定成功", "1.5 秒后自动进主页"],
+  ["home", "主页", "小恒 + 一句话 + 余额"],
+  ["homeSync", "主页 · 刷新中", "OK 标签变成 ···，不能重复触发"],
+  ["homeDone", "主页 · 刷新成功", "气泡显示结果，1.5 秒后恢复"],
+  ["homeThrottle", "主页 · 刷新太频繁", "不报错，告诉用户等多久"],
+  ["homeLow", "主页 · 余额低", "余额变黄，小恒提醒充值"],
+  ["homeOffline", "主页 · 离线", "顶部写明数据截至几点"],
+  ["usage", "用量", "今日三项 + 近 7 天柱状图，今天高亮"],
+  ["device", "设备", "身份信息和重新配网入口"],
+  ["deviceHold", "设备 · 长按中", "进度条随按住时间走，松手取消"],
+  ["reconfig", "重新配网确认", "说明后果，默认是取消"],
+  ["unregistered", "未登记", "给出客服要的信息"],
+];
+S.bindRevoked = () => S.bindCode({ revoked: true });
+
+function hydrate(root) {
+  root.querySelectorAll("canvas[data-state]").forEach((c) => {
+    const st = Mascot.STATES[c.dataset.state];
+    const f = st.frames[Number(c.dataset.frame) % st.frames.length];
+    Mascot.toCanvas(c, Mascot.draw(f), Number(c.dataset.scale));
+  });
+}
+function animate(root) {
+  root.querySelectorAll("canvas[data-state]").forEach((c) => {
+    const st = Mascot.STATES[c.dataset.state];
+    clearInterval(c._t);
+    let i = 0;
+    c._t = setInterval(() => { i++; Mascot.toCanvas(c, Mascot.draw(st.frames[i % st.frames.length]), Number(c.dataset.scale)); }, st.ms);
+  });
+}
+
+const g = document.getElementById("gallery");
+for (const [k, title, note] of GALLERY) {
+  g.insertAdjacentHTML("beforeend",
+    `<figure id="fig-${k}"><div class="frame"><div class="screen">${S[k]()}</div></div><figcaption><b>${title}</b> · ${note}</figcaption></figure>`);
+}
+hydrate(g);
+if (!location.hash.includes("static")) animate(g);
+
+// 可操作演示：主页 / 用量 / 设备三页循环，OK 刷新，长按 OK 3 秒重新配网。
+const live = document.getElementById("live");
+const note = document.getElementById("live-note");
+const PAGES = ["home", "usage", "device"];
+let page = 0, held = null, holdTimer = null, mode = "page", syncing = false;
+function render(html, msg) { live.innerHTML = html; hydrate(live); animate(live); note.textContent = msg || ""; }
+function show(msg) {
+  if (mode === "reconfig") return render(S.reconfig(), "OK 确认，上/下键取消");
+  const p = PAGES[page];
+  if (p === "home") return render(syncing ? S.homeSync() : home(), msg);
+  if (p === "usage") return render(usage(), msg);
+  return render(device(), msg);
+}
+function press(k) {
+  if (mode === "reconfig") { mode = "page"; return show(k === "ok" ? "已重新打开热点（演示到此为止）" : "已取消"); }
+  if (k === "up") { page = (page + 2) % 3; show(); }
+  if (k === "down") { page = (page + 1) % 3; show(); }
+  if (k === "ok" && PAGES[page] !== "device" && !syncing) {
+    syncing = true; show();
+    setTimeout(() => { syncing = false; render(PAGES[page] === "home" ? S.homeDone() : usage(), "已更新"); setTimeout(() => show(), 1500); }, 1200);
+  }
+}
+function holdStart() {
+  if (PAGES[page] !== "device" || mode !== "page") return;
+  held = Date.now();
+  holdTimer = setInterval(() => {
+    const pct = Math.min(100, ((Date.now() - held) / 3000) * 100);
+    if (Date.now() - held > 500) render(device({ hold: Math.round(pct) }));
+    if (pct >= 100) { clearInterval(holdTimer); holdTimer = null; held = null; mode = "reconfig"; show(); }
+  }, 50);
+}
+function holdEnd() {
+  if (!holdTimer) return false;
+  const dur = Date.now() - held;
+  clearInterval(holdTimer); holdTimer = null; held = null;
+  if (dur > 500) { show("已取消"); return true; }
+  return false;
+}
+const keyMap = { ArrowUp: "up", ArrowDown: "down", Enter: "ok" };
+document.addEventListener("keydown", (e) => {
+  const k = keyMap[e.key]; if (!k || e.repeat) return; e.preventDefault();
+  if (k === "ok") holdStart(); else press(k);
+});
+document.addEventListener("keyup", (e) => {
+  if (keyMap[e.key] !== "ok") return;
+  if (!holdEnd() && mode !== "reconfig") press("ok");
+});
+document.querySelectorAll(".keys button").forEach((b) => {
+  const k = b.dataset.k;
+  b.addEventListener("pointerdown", () => { if (k === "ok") holdStart(); else press(k); });
+  b.addEventListener("pointerup", () => { if (k === "ok" && !holdEnd() && mode !== "reconfig") press("ok"); });
+});
+show("↑ / ↓ 换页，Enter 刷新");
+</script>
+</body>
+</html>

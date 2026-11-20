@@ -11,3 +11,7 @@ managed_components/
 /.agents/skills/passport-build
 /.agents/skills/passport-device-test
 /.agents/skills/passport-debug
+
+# 原型用的完整像素字体 7 MB，不入库；固件只提交生成的子集
+assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf
+server.log
