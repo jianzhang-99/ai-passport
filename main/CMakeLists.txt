@@ -1,16 +1,14 @@
+# 志恒 AI 伙伴：应用代码在 main/，生成的字体与小恒帧图在 main/gen/。
+# 上游的 demo_*.c 硬件测试页保留在仓库里供参考，不再编译进应用。
 idf_component_register(
     SRCS "main.c"
-         "demo_navigation.c"
-         "ui_pixel.c"
-         "ui_pixel_math.c"
-         "demo_display.c"
-         "demo_button.c"
-         "demo_audio.c"
-         "demo_battery.c"
-         "demo_radio.c"
-         "demo_wifi.c"
-         "demo_ble.c"
-         "demo_low_power.c"
+         "app_model.c"
+         "ui.c"
+         "gen/mascot_frames.c"
+         "gen/zh_px_12.c"
+         "gen/zh_px_24.c"
+         "gen/zh_px_36.c"
+         "gen/zh_px_48.c"
     INCLUDE_DIRS "."
-    REQUIRES bsp bt esp_event esp_hw_support esp_netif esp_timer esp_wifi nvs_flash
+    REQUIRES bsp esp_timer
 )
